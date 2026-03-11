@@ -61,7 +61,7 @@ export const generateQuizFromMaterial = async (material: string): Promise<QuizDa
         'Authorization': `Bearer ${configStore.apiKey}`,
         'Content-Type': 'application/json'
       },
-      timeout: 30000
+      timeout: 60000 // 增加超时时间到60秒
     });
 
     // 构建生成试卷的提示词
@@ -75,7 +75,11 @@ export const generateQuizFromMaterial = async (material: string): Promise<QuizDa
     });
 
     // 解析AI返回的试卷数据
-    const content = response.data.choices[0].message.content;
+    const content = response.data.choices[0]?.message?.content;
+    if (!content) {
+      throw new Error('AI未返回有效内容');
+    }
+
     const quizData = parseQuizResponse(content);
 
     return {
@@ -84,7 +88,30 @@ export const generateQuizFromMaterial = async (material: string): Promise<QuizDa
     };
   } catch (error: any) {
     console.error('生成试卷失败:', error);
-    throw new Error(error.response?.data?.error?.message || error.message || '生成试卷失败');
+
+    // 处理特定的错误类型
+    if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+      throw new Error('请求超时，请检查网络连接或API服务状态');
+    } else if (error.response) {
+      const status = error.response.status;
+      const errorMessage = error.response.data?.error?.message || error.response.data?.message || '服务器错误';
+
+      if (status === 401) {
+        throw new Error('API密钥无效，请检查API Key是否正确');
+      } else if (status === 403) {
+        throw new Error('API访问被拒绝，请检查API Key权限');
+      } else if (status === 429) {
+        throw new Error('API请求频率超限，请稍后再试');
+      } else if (status >= 500) {
+        throw new Error(`AI服务暂时不可用 (${status})，请稍后再试`);
+      } else {
+        throw new Error(`API请求失败 (${status}): ${errorMessage}`);
+      }
+    } else if (error.request) {
+      throw new Error('无法连接到API服务器，请检查网络连接或Base URL设置');
+    } else {
+      throw new Error(`生成试卷失败: ${error.message || '未知错误'}`);
+    }
   }
 };
 
@@ -107,7 +134,7 @@ export const submitAnswerForGrading = async (
         'Authorization': `Bearer ${configStore.apiKey}`,
         'Content-Type': 'application/json'
       },
-      timeout: 30000
+      timeout: 60000 // 增加超时时间到60秒
     });
 
     // 构建批改答案的提示词
@@ -120,10 +147,38 @@ export const submitAnswerForGrading = async (
       temperature: 0.3
     });
 
-    return response.data.choices[0].message.content;
+    const content = response.data.choices[0]?.message?.content;
+    if (!content) {
+      throw new Error('AI未返回有效解析');
+    }
+
+    return content;
   } catch (error: any) {
     console.error('获取AI解析失败:', error);
-    throw new Error(error.response?.data?.error?.message || error.message || '获取AI解析失败');
+
+    // 处理特定的错误类型
+    if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+      throw new Error('解析超时，请稍后再试');
+    } else if (error.response) {
+      const status = error.response.status;
+      const errorMessage = error.response.data?.error?.message || error.response.data?.message || '服务器错误';
+
+      if (status === 401) {
+        throw new Error('API密钥无效，请检查API Key是否正确');
+      } else if (status === 403) {
+        throw new Error('API访问被拒绝，请检查API Key权限');
+      } else if (status === 429) {
+        throw new Error('API请求频率超限，请稍后再试');
+      } else if (status >= 500) {
+        throw new Error(`AI服务暂时不可用 (${status})，请稍后再试`);
+      } else {
+        throw new Error(`API请求失败 (${status}): ${errorMessage}`);
+      }
+    } else if (error.request) {
+      throw new Error('无法连接到API服务器，请检查网络连接或Base URL设置');
+    } else {
+      throw new Error(`获取AI解析失败: ${error.message || '未知错误'}`);
+    }
   }
 };
 
@@ -228,35 +283,83 @@ ${originalMaterial}
 // 解析AI返回的试卷响应
 const parseQuizResponse = (response: string): Question[] => {
   try {
-    // 尝试直接解析JSON
-    const jsonMatch = response.match(/```json\n([\s\S]*?)\n```|```([\s\S]*?)```/);
+    // 尝试提取代码块中的JSON
+    const jsonBlockRegex = /```(?:json)?\s*([\s\S]*?)\s*```/gi;
     let jsonString = '';
+    let match = jsonBlockRegex.exec(response);
 
-    if (jsonMatch) {
-      jsonString = jsonMatch[1] || jsonMatch[2];
+    if (match) {
+      // 找到第一个JSON代码块
+      jsonString = match[1].trim();
     } else {
-      // 如果没有代码块标记，则整个响应可能是JSON
-      jsonString = response.trim();
+      // 如果没有找到代码块，则尝试解析整个响应
+      try {
+        // 检查是否已经是有效的JSON
+        JSON.parse(response.trim());
+        jsonString = response.trim();
+      } catch {
+        // 尝试查找大括号包围的内容
+        const objMatch = response.match(/\{[\s\S]*\}/);
+        if (objMatch) {
+          jsonString = objMatch[0];
+        } else {
+          throw new Error('未找到JSON数据');
+        }
+      }
     }
 
+    // 尝试解析JSON
     const parsed = JSON.parse(jsonString);
 
-    if (parsed.questions) {
-      // 为每个问题生成唯一ID（如果尚未存在）
-      return parsed.questions.map((q: any) => ({
-        ...q,
-        id: q.id || `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-      }));
-    }
+    if (parsed.questions && Array.isArray(parsed.questions)) {
+      // 验证并清理问题对象
+      const validatedQuestions: Question[] = parsed.questions
+        .filter((q: any) => q && q.type && q.content) // 基本验证
+        .map((q: any) => {
+          // 为每个问题生成唯一ID（如果尚未存在）
+          const questionId = q.id || `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
-    // 如果响应格式不符合预期，抛出错误
-    throw new Error('AI返回的数据格式不正确');
+          // 根据问题类型构造最终对象
+          if (q.type === 'choice' && q.options) {
+            return {
+              id: questionId,
+              type: 'choice' as const,
+              content: q.content,
+              options: Array.isArray(q.options) ? q.options.map((opt: any, idx: number) => ({
+                key: opt.key || String.fromCharCode(65 + idx), // A, B, C, D...
+                value: opt.value || opt.text || ''
+              })) : [],
+              knowledgePoint: q.knowledgePoint || q.knowledge_point || ''
+            };
+          } else if (q.type === 'short_answer') {
+            return {
+              id: questionId,
+              type: 'short_answer' as const,
+              content: q.content,
+              referenceAnswer: q.referenceAnswer || q.reference_answer || q.answer || '',
+              knowledgePoint: q.knowledgePoint || q.knowledge_point || ''
+            };
+          } else {
+            // 如果类型不匹配，跳过此问题
+            return null;
+          }
+        })
+        .filter(Boolean); // 移除无效问题
+
+      if (validatedQuestions.length === 0) {
+        throw new Error('解析出的有效问题数量为0');
+      }
+
+      return validatedQuestions;
+    } else {
+      throw new Error('AI返回的数据格式缺少questions字段');
+    }
   } catch (error) {
     console.error('解析AI返回的试卷数据失败:', error);
 
     // 在实际应用中，我们应该向用户显示错误而不是返回模拟数据
     // 这里的模拟数据仅用于演示目的
-    throw new Error('AI未能生成有效的试卷数据，请检查API设置或稍后再试');
+    throw new Error('AI未能生成有效的试卷数据，可能是由于AI返回格式不符合要求或内容过滤导致，请检查API设置或更换材料后重试');
   }
 };
 

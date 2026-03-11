@@ -6,6 +6,7 @@ const props = defineProps<{
   question: Question;
   userAnswer?: string;
   explanation?: string;
+  isProcessing?: boolean;
 }>();
 
 const emit = defineEmits(['answerSubmit']);
@@ -20,7 +21,7 @@ watch(() => props.userAnswer, (newVal) => {
 });
 
 const handleSubmit = () => {
-  if (answer.value.trim()) {
+  if (answer.value.trim() && !props.isProcessing && !props.userAnswer) {
     emit('answerSubmit', answer.value);
   }
 };
@@ -32,13 +33,14 @@ const handleSubmit = () => {
       v-model="answer"
       :placeholder="`请输入您的答案...`"
       rows="4"
+      :readonly="!!userAnswer || isProcessing"
     ></textarea>
     <button
       @click="handleSubmit"
-      :disabled="!answer.trim()"
+      :disabled="!answer.trim() || isProcessing || !!userAnswer"
       class="submit-answer-btn"
     >
-      提交答案
+      {{ userAnswer ? '已提交' : (isProcessing ? '解析中...' : '提交答案') }}
     </button>
 
     <!-- 显示AI解析 -->
@@ -47,6 +49,14 @@ const handleSubmit = () => {
       class="explanation"
     >
       <strong>AI解析：</strong>{{ explanation }}
+    </div>
+
+    <!-- 显示处理状态 -->
+    <div
+      v-else-if="isProcessing"
+      class="processing-state"
+    >
+      <strong>AI解析：</strong><em>正在解析中...</em>
     </div>
   </div>
 </template>
@@ -84,5 +94,15 @@ const handleSubmit = () => {
   border-left: 4px solid #52c41a;
   border-radius: 0 4px 4px 0;
   color: #303133;
+}
+
+.processing-state {
+  margin-top: 12px;
+  padding: 12px;
+  background-color: #f5f5f5;
+  border-left: 4px solid #909399;
+  border-radius: 0 4px 4px 0;
+  color: #303133;
+  font-style: italic;
 }
 </style>

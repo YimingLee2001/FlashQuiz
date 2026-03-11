@@ -10,6 +10,7 @@ export const useQuizStore = defineStore('quiz', {
     userAnswers: {},
     explanations: {},
     originalMaterial: '',
+    processing: {},
   }),
 
   getters: {
@@ -25,15 +26,28 @@ export const useQuizStore = defineStore('quiz', {
       // 重置答题状态
       this.userAnswers = {};
       this.explanations = {};
+      this.processing = {};
     },
 
     async submitAnswer(questionId: string, answer: string) {
+      // 检查题目是否已经在处理中
+      if (this.processing[questionId]) {
+        return; // 如果已经在处理中，则直接返回
+      }
+
       // 更新用户答案
       this.userAnswers = { ...this.userAnswers, [questionId]: answer };
 
+      // 设置处理状态
+      this.processing = { ...this.processing, [questionId]: true };
+
       // 获取题目
       const question = this.questions.find(q => q.id === questionId);
-      if (!question) return;
+      if (!question) {
+        // 即使找不到题目，也要恢复处理状态
+        this.processing = { ...this.processing, [questionId]: false };
+        return;
+      }
 
       // 调用AI获取解析
       try {
@@ -50,6 +64,9 @@ export const useQuizStore = defineStore('quiz', {
           ...this.explanations,
           [questionId]: 'AI解析暂时不可用，请稍后再试。'
         };
+      } finally {
+        // 无论成功还是失败都要取消处理状态
+        this.processing = { ...this.processing, [questionId]: false };
       }
     },
 
@@ -75,6 +92,7 @@ export const useQuizStore = defineStore('quiz', {
       this.userAnswers = {};
       this.explanations = {};
       this.originalMaterial = '';
+      this.processing = {};
     },
   },
 });

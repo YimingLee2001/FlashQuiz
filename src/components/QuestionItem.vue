@@ -8,6 +8,7 @@ const props = defineProps<{
   question: Question;
   userAnswer?: string;
   explanation?: string;
+  isProcessing?: boolean;
   onAnswerSubmit?: (answer: string) => void;
 }>();
 
@@ -32,6 +33,7 @@ const handleAnswerSubmit = (answer: string) => {
       :question="question"
       :userAnswer="userAnswer"
       :explanation="explanation"
+      :isProcessing="!!isProcessing"
       @answerSubmit="handleAnswerSubmit"
     />
 
@@ -41,6 +43,7 @@ const handleAnswerSubmit = (answer: string) => {
       :question="question"
       :userAnswer="userAnswer"
       :explanation="explanation"
+      :isProcessing="!!isProcessing"
       @answerSubmit="handleAnswerSubmit"
     />
   </div>

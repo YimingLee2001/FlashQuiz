@@ -23,4 +23,5 @@ export interface QuizState {
   userAnswers: Record<string, string>; // 记录用户的答案
   explanations: Record<string, string>; // 记录AI解析
   originalMaterial: string;
+  processing: Record<string, boolean>; // 记录题目是否正在解析中
 }

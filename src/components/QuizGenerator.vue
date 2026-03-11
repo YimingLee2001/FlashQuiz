@@ -72,6 +72,7 @@ const generateQuiz = async () => {
           :question="question"
           :userAnswer="quizStore.userAnswers[question.id]"
           :explanation="quizStore.explanations[question.id]"
+          :isProcessing="quizStore.processing[question.id]"
           @answerSubmit="(answer) => quizStore.submitAnswer(question.id, answer)"
         />
       </div>

@@ -40,7 +40,7 @@ const resetMaterial = () => {
 </script>
 
 <template>
-  <div class="control-bar">
+  <div v-if="quizStore.isQuizGenerated" class="control-bar">
     <div class="control-buttons">
       <button @click="downloadQuiz" title="下载试卷">
         📥 下载试卷

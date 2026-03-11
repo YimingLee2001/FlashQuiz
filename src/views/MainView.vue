@@ -4,8 +4,10 @@ import ConfigModal from '@/components/ConfigModal.vue';
 import QuizGenerator from '@/components/QuizGenerator.vue';
 import BottomControlBar from '@/components/BottomControlBar.vue';
 import { useConfigStore } from '@/stores/config';
+import { useQuizStore } from '@/stores/quiz';
 
 const configStore = useConfigStore();
+const quizStore = useQuizStore();
 const showConfigModal = ref(false);
 
 // 检查是否已配置API信息
@@ -41,7 +43,7 @@ const isConfigured = computed(() => {
     <ConfigModal v-if="showConfigModal" @close="showConfigModal = false" />
 
     <!-- 底部控制栏 -->
-    <BottomControlBar />
+    <BottomControlBar v-if="quizStore.isQuizGenerated" />
   </div>
 </template>
 
@@ -91,7 +93,8 @@ const isConfigured = computed(() => {
   overflow-y: auto;
   padding: 20px;
   padding-top: 60px;
-  padding-bottom: 80px; /* 为底部控制栏留空间 */
+  /* 动态调整底部内边距，仅在有控制栏时预留空间 */
+  padding-bottom: v-bind('quizStore.isQuizGenerated ? "80px" : "20px"');
 }
 
 .welcome-message {
