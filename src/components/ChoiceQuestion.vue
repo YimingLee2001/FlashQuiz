@@ -1,0 +1,78 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import type { Question } from '@/types/quiz';
+
+const props = defineProps<{
+  question: Question;
+  userAnswer?: string;
+  explanation?: string;
+}>();
+
+const emit = defineEmits(['answerSubmit']);
+
+const handleSelect = (optionKey: string) => {
+  emit('answerSubmit', optionKey);
+};
+</script>
+
+<template>
+  <div class="choice-question">
+    <div
+      v-for="option in question.options"
+      :key="option.key"
+      class="option-item"
+      :class="{ selected: userAnswer === option.key }"
+      @click="handleSelect(option.key)"
+    >
+      <span class="option-key">{{ option.key }}.</span>
+      <span class="option-value">{{ option.value }}</span>
+    </div>
+
+    <!-- 显示AI解析 -->
+    <div
+      v-if="explanation"
+      class="explanation"
+    >
+      <strong>AI解析：</strong>{{ explanation }}
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.choice-question .option-item {
+  padding: 10px;
+  margin-bottom: 8px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.choice-question .option-item:hover {
+  background-color: #f5f7fa;
+}
+
+.choice-question .option-item.selected {
+  border-color: #409eff;
+  background-color: #ecf5ff;
+}
+
+.option-key {
+  font-weight: bold;
+  margin-right: 8px;
+}
+
+.option-value {
+  display: inline-block;
+  width: calc(100% - 25px);
+}
+
+.explanation {
+  margin-top: 12px;
+  padding: 12px;
+  background-color: #f0f9eb;
+  border-left: 4px solid #52c41a;
+  border-radius: 0 4px 4px 0;
+  color: #303133;
+}
+</style>

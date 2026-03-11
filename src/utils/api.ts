@@ -185,8 +185,6 @@ ${question.content}
 
 学生选择的答案：${userAnswer}
 
-正确答案应该是：${findCorrectChoiceOption(question)}
-
 相关知识点：${question.knowledgePoint}
 
 学习材料：
@@ -197,7 +195,7 @@ ${originalMaterial}
 请对学生的答案进行分析，说明：
 1. 学生答案是否正确
 2. 如果错误，请解释正确的答案及原因
-3. 分析学生选择这个选项的可能心理原因（比如常见误区）
+3. 分析学生选择这个选项的可能心理原因（比如常见误区），并解释正确逻辑
 
 请使用${langInstruction}详细分析。`;
   } else {
@@ -217,23 +215,14 @@ ${question.content}
 ${originalMaterial}
 """
 
-请对学生的答案进行评分和点评，分析：
-1. 学生答案的优点
-2. 学生答案中存在的不足或错误
-3. 给出改进建议
+请对学生的答案进行语义评分，分析：
+1. 学生答案的优点，表扬正确点
+2. 学生答案中存在的不足或遗漏点
+3. 指出用户可能的理解偏差问题
+4. 给出改进建议
 
 请使用${langInstruction}进行详细点评。`;
   }
-};
-
-// 查找正确选项（假设第一个是正确答案，实际应用中应该有明确标识）
-const findCorrectChoiceOption = (question: Question): string => {
-  if (question.options && question.options.length > 0) {
-    // 在真实场景中，正确答案应该在问题数据中有明确标识
-    // 这里只是演示，假设选项A是正确答案
-    return question.options[0].value;
-  }
-  return 'Unknown';
 };
 
 // 解析AI返回的试卷响应
@@ -260,40 +249,14 @@ const parseQuizResponse = (response: string): Question[] => {
       }));
     }
 
-    // 如果响应格式不符合预期，尝试解析为简单数组
-    if (Array.isArray(parsed)) {
-      return parsed.map((q: any) => ({
-        ...q,
-        id: q.id || `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-      }));
-    }
-
-    throw new Error('无法解析AI返回的试卷数据');
+    // 如果响应格式不符合预期，抛出错误
+    throw new Error('AI返回的数据格式不正确');
   } catch (error) {
     console.error('解析AI返回的试卷数据失败:', error);
 
-    // 返回模拟数据以便演示
-    return [
-      {
-        id: 'demo-choice-1',
-        type: 'choice',
-        content: '这是一道示例选择题，请根据学习材料回答。',
-        options: [
-          { key: 'A', value: '选项A' },
-          { key: 'B', value: '选项B' },
-          { key: 'C', value: '选项C' },
-          { key: 'D', value: '选项D' }
-        ],
-        knowledgePoint: '示例知识点'
-      },
-      {
-        id: 'demo-short-answer-1',
-        type: 'short_answer',
-        content: '这是一道示例简答题，请根据学习材料简述相关内容。',
-        referenceAnswer: '这是参考答案',
-        knowledgePoint: '示例知识点'
-      }
-    ];
+    // 在实际应用中，我们应该向用户显示错误而不是返回模拟数据
+    // 这里的模拟数据仅用于演示目的
+    throw new Error('AI未能生成有效的试卷数据，请检查API设置或稍后再试');
   }
 };
 
