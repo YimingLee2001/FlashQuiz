@@ -24,4 +24,5 @@ export interface QuizState {
   explanations: Record<string, string>; // 记录AI解析
   originalMaterial: string;
   processing: Record<string, boolean>; // 记录题目是否正在解析中
+  isRegenerating: boolean; // 记录是否正在重新生成试卷
 }

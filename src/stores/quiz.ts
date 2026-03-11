@@ -10,7 +10,8 @@ export const useQuizStore = defineStore('quiz', {
     userAnswers: {},
     explanations: {},
     originalMaterial: '',
-    processing: {},
+    processing: {},  // 题目解析状态
+    isRegenerating: false,  // 重新生成试卷状态
   }),
 
   getters: {
@@ -27,6 +28,7 @@ export const useQuizStore = defineStore('quiz', {
       this.userAnswers = {};
       this.explanations = {};
       this.processing = {};
+      this.isRegenerating = false;
     },
 
     async submitAnswer(questionId: string, answer: string) {
@@ -83,8 +85,16 @@ export const useQuizStore = defineStore('quiz', {
         throw new Error('没有原始学习资料，无法重新生成试卷');
       }
 
-      // 使用现有配置重新生成试卷
-      return await generateQuizFromMaterial(this.originalMaterial);
+      // 设置重新生成状态
+      this.isRegenerating = true;
+
+      try {
+        // 使用现有配置重新生成试卷
+        return await generateQuizFromMaterial(this.originalMaterial);
+      } finally {
+        // 无论成功还是失败都要取消重新生成状态
+        this.isRegenerating = false;
+      }
     },
 
     reset() {
@@ -93,6 +103,7 @@ export const useQuizStore = defineStore('quiz', {
       this.explanations = {};
       this.originalMaterial = '';
       this.processing = {};
+      this.isRegenerating = false;
     },
   },
 });

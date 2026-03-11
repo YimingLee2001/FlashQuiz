@@ -45,8 +45,9 @@ const resetMaterial = () => {
       <button @click="downloadQuiz" title="下载试卷">
         📥 下载试卷
       </button>
-      <button @click="regenerateQuiz" title="再来一套">
-        🔄 再来一套
+      <button @click="regenerateQuiz" :disabled="quizStore.isRegenerating" title="再来一套">
+        <span v-if="quizStore.isRegenerating">🔄 正在生成...</span>
+        <span v-else>🔄 再来一套</span>
       </button>
       <button @click="resetMaterial" title="重置资料">
         🗑️ 重置资料
@@ -112,5 +113,17 @@ const resetMaterial = () => {
   background-color: #fef0f0;
   color: #f56c6c;
   border-color: #fbc4c4;
+}
+
+/* 为再生按钮添加旋转动画 */
+.control-buttons button:nth-child(2)[disabled] {
+  opacity: 0.7;
+  cursor: not-allowed;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 </style>

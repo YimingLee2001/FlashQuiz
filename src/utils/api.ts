@@ -54,64 +54,83 @@ export const generateQuizFromMaterial = async (material: string): Promise<QuizDa
     throw new Error('请先配置API信息');
   }
 
-  try {
-    const client = axios.create({
-      baseURL: configStore.baseUrl,
-      headers: {
-        'Authorization': `Bearer ${configStore.apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      timeout: 60000 // 增加超时时间到60秒
-    });
+  // 重试逻辑
+  let lastError: any;
 
-    // 构建生成试卷的提示词
-    const prompt = generateQuizPrompt(material, configStore.language, configStore.choiceCount, configStore.shortAnswerCount);
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const client = axios.create({
+        baseURL: configStore.baseUrl,
+        headers: {
+          'Authorization': `Bearer ${configStore.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        timeout: 60000 // 增加超时时间到60秒
+      });
 
-    const response = await client.post('/chat/completions', {
-      model: configStore.model,
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: 2000,
-      temperature: 0.7
-    });
+      // 构建生成试卷的提示词
+      const prompt = generateQuizPrompt(material, configStore.language, configStore.choiceCount, configStore.shortAnswerCount);
 
-    // 解析AI返回的试卷数据
-    const content = response.data.choices[0]?.message?.content;
-    if (!content) {
-      throw new Error('AI未返回有效内容');
-    }
+      const response = await client.post('/chat/completions', {
+        model: configStore.model,
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: 2500, // 增加最大token数
+        temperature: 0.7
+      });
 
-    const quizData = parseQuizResponse(content);
-
-    return {
-      questions: quizData,
-      originalMaterial: material
-    };
-  } catch (error: any) {
-    console.error('生成试卷失败:', error);
-
-    // 处理特定的错误类型
-    if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
-      throw new Error('请求超时，请检查网络连接或API服务状态');
-    } else if (error.response) {
-      const status = error.response.status;
-      const errorMessage = error.response.data?.error?.message || error.response.data?.message || '服务器错误';
-
-      if (status === 401) {
-        throw new Error('API密钥无效，请检查API Key是否正确');
-      } else if (status === 403) {
-        throw new Error('API访问被拒绝，请检查API Key权限');
-      } else if (status === 429) {
-        throw new Error('API请求频率超限，请稍后再试');
-      } else if (status >= 500) {
-        throw new Error(`AI服务暂时不可用 (${status})，请稍后再试`);
-      } else {
-        throw new Error(`API请求失败 (${status}): ${errorMessage}`);
+      // 解析AI返回的试卷数据
+      const content = response.data.choices[0]?.message?.content;
+      if (!content) {
+        throw new Error('AI未返回有效内容');
       }
-    } else if (error.request) {
-      throw new Error('无法连接到API服务器，请检查网络连接或Base URL设置');
-    } else {
-      throw new Error(`生成试卷失败: ${error.message || '未知错误'}`);
+
+      const quizData = parseQuizResponse(content);
+
+      if (quizData.length === 0) {
+        throw new Error('AI返回的试卷数据为空');
+      }
+
+      return {
+        questions: quizData,
+        originalMaterial: material
+      };
+    } catch (error: any) {
+      lastError = error;
+
+      if (attempt === 3) {
+        // 最后一次尝试失败，抛出错误
+        break;
+      }
+
+      // 等待一段时间后重试
+      await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
     }
+  }
+
+  console.error('生成试卷失败:', lastError);
+
+  // 处理特定的错误类型
+  if (lastError?.code === 'ECONNABORTED' || lastError?.message.includes('timeout')) {
+    throw new Error('请求超时，请检查网络连接或API服务状态');
+  } else if (lastError?.response) {
+    const status = lastError.response.status;
+    const errorMessage = lastError.response.data?.error?.message || lastError.response.data?.message || '服务器错误';
+
+    if (status === 401) {
+      throw new Error('API密钥无效，请检查API Key是否正确');
+    } else if (status === 403) {
+      throw new Error('API访问被拒绝，请检查API Key权限');
+    } else if (status === 429) {
+      throw new Error('API请求频率超限，请稍后再试');
+    } else if (status >= 500) {
+      throw new Error(`AI服务暂时不可用 (${status})，请稍后再试`);
+    } else {
+      throw new Error(`API请求失败 (${status}): ${errorMessage}`);
+    }
+  } else if (lastError?.request) {
+    throw new Error('无法连接到API服务器，请检查网络连接或Base URL设置');
+  } else {
+    throw new Error(`生成试卷失败: ${lastError?.message || '未知错误'}`);
   }
 };
 
@@ -127,65 +146,80 @@ export const submitAnswerForGrading = async (
     throw new Error('请先配置API信息');
   }
 
-  try {
-    const client = axios.create({
-      baseURL: configStore.baseUrl,
-      headers: {
-        'Authorization': `Bearer ${configStore.apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      timeout: 60000 // 增加超时时间到60秒
-    });
+  // 重试逻辑
+  let lastError: any;
 
-    // 构建批改答案的提示词
-    const prompt = generateGradingPrompt(question, userAnswer, originalMaterial, configStore.language);
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const client = axios.create({
+        baseURL: configStore.baseUrl,
+        headers: {
+          'Authorization': `Bearer ${configStore.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        timeout: 60000 // 增加超时时间到60秒
+      });
 
-    const response = await client.post('/chat/completions', {
-      model: configStore.model,
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: 1000,
-      temperature: 0.3
-    });
+      // 构建批改答案的提示词
+      const prompt = generateGradingPrompt(question, userAnswer, originalMaterial, configStore.language);
 
-    const content = response.data.choices[0]?.message?.content;
-    if (!content) {
-      throw new Error('AI未返回有效解析');
-    }
+      const response = await client.post('/chat/completions', {
+        model: configStore.model,
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: 1200, // 增加token数以允许更完整的回答
+        temperature: 0.3
+      });
 
-    return content;
-  } catch (error: any) {
-    console.error('获取AI解析失败:', error);
-
-    // 处理特定的错误类型
-    if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
-      throw new Error('解析超时，请稍后再试');
-    } else if (error.response) {
-      const status = error.response.status;
-      const errorMessage = error.response.data?.error?.message || error.response.data?.message || '服务器错误';
-
-      if (status === 401) {
-        throw new Error('API密钥无效，请检查API Key是否正确');
-      } else if (status === 403) {
-        throw new Error('API访问被拒绝，请检查API Key权限');
-      } else if (status === 429) {
-        throw new Error('API请求频率超限，请稍后再试');
-      } else if (status >= 500) {
-        throw new Error(`AI服务暂时不可用 (${status})，请稍后再试`);
-      } else {
-        throw new Error(`API请求失败 (${status}): ${errorMessage}`);
+      const content = response.data.choices[0]?.message?.content;
+      if (!content) {
+        throw new Error('AI未返回有效解析');
       }
-    } else if (error.request) {
-      throw new Error('无法连接到API服务器，请检查网络连接或Base URL设置');
-    } else {
-      throw new Error(`获取AI解析失败: ${error.message || '未知错误'}`);
+
+      return content;
+    } catch (error: any) {
+      lastError = error;
+
+      if (attempt === 3) {
+        // 最后一次尝试失败，抛出错误
+        break;
+      }
+
+      // 等待一段时间后重试
+      await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
     }
+  }
+
+  console.error('获取AI解析失败:', lastError);
+
+  // 处理特定的错误类型
+  if (lastError?.code === 'ECONNABORTED' || lastError?.message.includes('timeout')) {
+    throw new Error('解析超时，请稍后再试');
+  } else if (lastError?.response) {
+    const status = lastError.response.status;
+    const errorMessage = lastError.response.data?.error?.message || lastError.response.data?.message || '服务器错误';
+
+    if (status === 401) {
+      throw new Error('API密钥无效，请检查API Key是否正确');
+    } else if (status === 403) {
+      throw new Error('API访问被拒绝，请检查API Key权限');
+    } else if (status === 429) {
+      throw new Error('API请求频率超限，请稍后再试');
+    } else if (status >= 500) {
+      throw new Error(`AI服务暂时不可用 (${status})，请稍后再试`);
+    } else {
+      throw new Error(`API请求失败 (${status}): ${errorMessage}`);
+    }
+  } else if (lastError?.request) {
+    throw new Error('无法连接到API服务器，请检查网络连接或Base URL设置');
+  } else {
+    throw new Error(`获取AI解析失败: ${lastError?.message || '未知错误'}`);
   }
 };
 
 // 生成试卷的提示词
 const generateQuizPrompt = (material: string, language: 'zh' | 'en', choiceCount: number, shortAnswerCount: number): string => {
   const langInstruction = language === 'zh' ? '中文' : 'English';
-  return `请基于以下学习材料生成一份测试卷，要求如下：
+  return `请基于以下学习材料生成一份测试卷，严格按照JSON格式返回，不要添加任何其他内容（如解释、评论或markdown格式）：
 
 学习材料：
 """
@@ -198,7 +232,7 @@ ${material}
 3. 选择题需提供4个选项(A/B/C/D)，其中只有一个是正确答案
 4. 简答题需要给出参考答案
 5. 每道题都要标注对应的知识点
-6. 请以JSON格式返回，格式如下：
+6. 必须严格按照以下JSON格式返回，不能有任何偏离：
 \`\`\`json
 {
   "questions": [
@@ -225,7 +259,7 @@ ${material}
 }
 \`\`\`
 
-请使用${langInstruction}回答。`;
+注意：只需返回JSON数据，不要包含其他内容。使用${langInstruction}。`;
 };
 
 // 生成批改答案的提示词
@@ -247,12 +281,11 @@ ${question.content}
 ${originalMaterial}
 """
 
-请对学生的答案进行分析，说明：
-1. 学生答案是否正确
+请对学生的答案进行分析，按照以下顺序用${langInstruction}回答：
+1. 直接说明学生答案是否正确
 2. 如果错误，请解释正确的答案及原因
 3. 分析学生选择这个选项的可能心理原因（比如常见误区），并解释正确逻辑
-
-请使用${langInstruction}详细分析。`;
+注意：请分段回答，每段之间用换行分开，不要使用markdown格式（如列表、粗体等），只需要简单换行分点即可，控制总长度不超过300字。`;
   } else {
     return `您是一位专业的教师，正在批改学生的简答题。
 
@@ -270,13 +303,12 @@ ${question.content}
 ${originalMaterial}
 """
 
-请对学生的答案进行语义评分，分析：
+请对学生的答案进行语义评分，按照以下顺序用${langInstruction}回答：
 1. 学生答案的优点，表扬正确点
 2. 学生答案中存在的不足或遗漏点
 3. 指出用户可能的理解偏差问题
 4. 给出改进建议
-
-请使用${langInstruction}进行详细点评。`;
+注意：请分段回答，每段之间用换行分开，不要使用markdown格式（如列表、粗体等），只需要简单换行分点即可，控制总长度不超过300字。`;
   }
 };
 
