@@ -137,8 +137,7 @@ export const generateQuizFromMaterial = async (material: string): Promise<QuizDa
 // 提交答案获取AI解析
 export const submitAnswerForGrading = async (
   question: Question,
-  userAnswer: string,
-  originalMaterial: string
+  userAnswer: string
 ): Promise<string> => {
   const configStore = useConfigStore();
 

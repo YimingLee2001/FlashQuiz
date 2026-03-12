@@ -54,8 +54,7 @@ export const useQuizStore = defineStore('quiz', {
       try {
         const explanation = await submitAnswerForGrading(
           question,
-          answer,
-          this.originalMaterial
+          answer
         );
         // 更新解析
         this.explanations = { ...this.explanations, [questionId]: explanation };
