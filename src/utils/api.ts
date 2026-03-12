@@ -161,7 +161,7 @@ export const submitAnswerForGrading = async (
       });
 
       // 构建批改答案的提示词
-      const prompt = generateGradingPrompt(question, userAnswer, originalMaterial, configStore.language);
+      const prompt = generateGradingPrompt(question, userAnswer, configStore.language);
 
       const response = await client.post('/chat/completions', {
         model: configStore.model,
@@ -264,7 +264,7 @@ ${material}
 };
 
 // 生成批改答案的提示词
-const generateGradingPrompt = (question: Question, userAnswer: string, originalMaterial: string, language: 'zh' | 'en'): string => {
+const generateGradingPrompt = (question: Question, userAnswer: string, language: 'zh' | 'en'): string => {
   const langInstruction = language === 'zh' ? '中文' : 'English';
 
   if (question.type === 'choice') {

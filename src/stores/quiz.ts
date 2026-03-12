@@ -2,7 +2,6 @@
 import { defineStore } from 'pinia';
 import { QuizState, QuizData } from '@/types/quiz';
 import { generateQuizFromMaterial, submitAnswerForGrading } from '@/utils/api';
-import { useConfigStore } from './config';
 
 export const useQuizStore = defineStore('quiz', {
   state: (): QuizState => ({

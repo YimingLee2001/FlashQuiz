@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { useQuizStore } from '@/stores/quiz';
-import { useConfigStore } from '@/stores/config';
 import { downloadQuizAsMarkdown } from '@/utils/api';
 
 const quizStore = useQuizStore();
-const configStore = useConfigStore();
 
 const downloadQuiz = () => {
   downloadQuizAsMarkdown(quizStore.questions, quizStore.userAnswers, quizStore.explanations);

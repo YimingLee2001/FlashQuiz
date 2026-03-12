@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import type { Question } from '@/types/quiz';
 import ChoiceQuestion from './ChoiceQuestion.vue';
 import ShortAnswerQuestion from './ShortAnswerQuestion.vue';

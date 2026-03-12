@@ -14,12 +14,6 @@ const showConfigModal = ref(false);
 const isConfigured = computed(() => {
   return configStore.apiKey && configStore.baseUrl && configStore.model;
 });
-
-// 重置整个页面状态
-const handleQuizReset = () => {
-  // 由于quizStore.reset()会重置所有状态，因此不需要额外操作
-  // 输入框内容会由QuizGenerator组件内部状态处理
-};
 </script>
 
 <template>

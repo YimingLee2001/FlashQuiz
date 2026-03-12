@@ -55,28 +55,28 @@ const generateQuiz = async () => {
   }
 };
 
-const regenerateQuiz = async () => {
-  if (!quizStore.originalMaterial) {
-    alert('没有原始学习资料，无法重新生成试卷');
-    return;
-  }
+// const regenerateQuiz = async () => {
+//   if (!quizStore.originalMaterial) {
+//     alert('没有原始学习资料，无法重新生成试卷');
+//     return;
+//   }
 
-  if (!confirm('确定要重新生成一套题目吗？当前的作答将被清除。')) {
-    return;
-  }
+//   if (!confirm('确定要重新生成一套题目吗？当前的作答将被清除。')) {
+//     return;
+//   }
 
-  isLoading.value = true;
-  try {
-    // 保持原始材料不变，重新生成题目
-    const newQuizData = await quizStore.regenerateQuiz();
-    quizStore.setQuiz(newQuizData);
-  } catch (error: any) {
-    console.error('重新生成试卷失败:', error);
-    alert(`重新生成试卷失败: ${error.message}`);
-  } finally {
-    isLoading.value = false;
-  }
-};
+//   isLoading.value = true;
+//   try {
+//     // 保持原始材料不变，重新生成题目
+//     const newQuizData = await quizStore.regenerateQuiz();
+//     quizStore.setQuiz(newQuizData);
+//   } catch (error: any) {
+//     console.error('重新生成试卷失败:', error);
+//     alert(`重新生成试卷失败: ${error.message}`);
+//   } finally {
+//     isLoading.value = false;
+//   }
+// };
 </script>
 
 <template>
@@ -101,7 +101,7 @@ const regenerateQuiz = async () => {
       <h3>AI自适应测试卷</h3>
       <div class="questions-list" :key="questionListKey">
         <QuestionItem
-          v-for="(question, index) in quizStore.questions"
+          v-for="(question) in quizStore.questions"
           :key="question.id"
           :question="question"
           :userAnswer="quizStore.userAnswers[question.id]"
