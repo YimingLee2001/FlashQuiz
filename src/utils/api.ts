@@ -229,9 +229,9 @@ ${material}
 要求：
 1. 生成 ${choiceCount} 道选择题和 ${shortAnswerCount} 道简答题
 2. 题目必须基于学习材料中的知识点
-3. 选择题需提供4个选项(A/B/C/D)，其中只有一个是正确答案
+3. 选择题需提供4个选项(A/B/C/D)，并明确指定哪个是正确答案
 4. 简答题需要给出参考答案
-5. 每道题都要标注对应的知识点
+5. 每道题都要抽取对应的知识点原理
 6. 必须严格按照以下JSON格式返回，不能有任何偏离：
 \`\`\`json
 {
@@ -246,6 +246,7 @@ ${material}
         {"key": "C", "value": "选项内容"},
         {"key": "D", "value": "选项内容"}
       ],
+      "correctAnswer": "A",  // 选择题的正确答案
       "knowledgePoint": "涉及的知识点"
     },
     {
@@ -253,7 +254,7 @@ ${material}
       "type": "short_answer",
       "content": "题目内容",
       "referenceAnswer": "参考答案",
-      "knowledgePoint": "涉及的知识点"
+      "knowledgePoint": "涉及的知识点原理"
     }
   ]
 }
@@ -274,17 +275,14 @@ ${question.content}
 
 学生选择的答案：${userAnswer}
 
-相关知识点：${question.knowledgePoint}
+正确答案：${question.correctAnswer}
 
-学习材料：
-"""
-${originalMaterial}
-"""
+相关知识点原理：${question.knowledgePoint}
 
 请对学生的答案进行分析，按照以下顺序用${langInstruction}回答：
-1. 直接说明学生答案是否正确
+1. 直接说明学生答案是“正确”或“错误”
 2. 如果错误，请解释正确的答案及原因
-3. 分析学生选择这个选项的可能心理原因（比如常见误区），并解释正确逻辑
+3. 解释问题的考察知识点原理
 注意：请分段回答，每段之间用换行分开，不要使用markdown格式（如列表、粗体等），只需要简单换行分点即可，控制总长度不超过300字。`;
   } else {
     return `您是一位专业的教师，正在批改学生的简答题。
@@ -296,12 +294,7 @@ ${question.content}
 
 参考答案：${question.referenceAnswer}
 
-相关知识点：${question.knowledgePoint}
-
-学习材料：
-"""
-${originalMaterial}
-"""
+相关知识点原理：${question.knowledgePoint}
 
 请对学生的答案进行语义评分，按照以下顺序用${langInstruction}回答：
 1. 学生答案的优点，表扬正确点
@@ -361,6 +354,7 @@ const parseQuizResponse = (response: string): Question[] => {
                 key: opt.key || String.fromCharCode(65 + idx), // A, B, C, D...
                 value: opt.value || opt.text || ''
               })) : [],
+              correctAnswer: q.correctAnswer || q.correct_answer || '', // 选择题的正确答案
               knowledgePoint: q.knowledgePoint || q.knowledge_point || ''
             };
           } else if (q.type === 'short_answer') {

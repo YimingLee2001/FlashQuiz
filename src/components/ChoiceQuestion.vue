@@ -18,6 +18,14 @@ const handleSelect = (optionKey: string) => {
   }
   emit('answerSubmit', optionKey);
 };
+
+// 判断答案是否正确
+const isAnswerCorrect = computed(() => {
+  if (!props.question.correctAnswer || !props.userAnswer) {
+    return null; // 没有答案或正确答案，无法判断
+  }
+  return props.question.correctAnswer === props.userAnswer;
+});
 </script>
 
 <template>
@@ -40,6 +48,7 @@ const handleSelect = (optionKey: string) => {
     <div
       v-if="explanation"
       class="explanation"
+      :class="{ 'incorrect-explanation': isAnswerCorrect === false }"
     >
       <strong>AI解析：</strong>{{ explanation }}
     </div>
@@ -96,6 +105,11 @@ const handleSelect = (optionKey: string) => {
   border-left: 4px solid #52c41a;
   border-radius: 0 4px 4px 0;
   color: #303133;
+}
+
+.incorrect-explanation {
+  background-color: #fef0f0;
+  border-left: 4px solid #f56c6c;
 }
 
 .processing-state {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useQuizStore } from '@/stores/quiz';
 import { useConfigStore } from '@/stores/config';
 import { generateQuizFromMaterial } from '@/utils/api';
@@ -9,6 +9,17 @@ const quizStore = useQuizStore();
 const configStore = useConfigStore();
 const inputMaterial = ref('');
 const isLoading = ref(false);
+// 添加一个key用于强制重新渲染问题列表
+const questionListKey = ref(0);
+
+// 监听quizStore状态变化，当重置或重新生成时清空输入框并更新key
+watch(() => quizStore.questions.length, (newLength) => {
+  if (newLength === 0) {
+    inputMaterial.value = '';
+  }
+  // 每次题目数量发生变化时，更新key以强制重新渲染
+  questionListKey.value = Date.now();
+}, { immediate: true });
 
 // 检查配置是否完整
 const isConfigComplete = computed(() => {
@@ -43,6 +54,29 @@ const generateQuiz = async () => {
     isLoading.value = false;
   }
 };
+
+const regenerateQuiz = async () => {
+  if (!quizStore.originalMaterial) {
+    alert('没有原始学习资料，无法重新生成试卷');
+    return;
+  }
+
+  if (!confirm('确定要重新生成一套题目吗？当前的作答将被清除。')) {
+    return;
+  }
+
+  isLoading.value = true;
+  try {
+    // 保持原始材料不变，重新生成题目
+    const newQuizData = await quizStore.regenerateQuiz();
+    quizStore.setQuiz(newQuizData);
+  } catch (error: any) {
+    console.error('重新生成试卷失败:', error);
+    alert(`重新生成试卷失败: ${error.message}`);
+  } finally {
+    isLoading.value = false;
+  }
+};
 </script>
 
 <template>
@@ -65,7 +99,7 @@ const generateQuiz = async () => {
 
     <div v-else class="quiz-section">
       <h3>AI自适应测试卷</h3>
-      <div class="questions-list">
+      <div class="questions-list" :key="questionListKey">
         <QuestionItem
           v-for="(question, index) in quizStore.questions"
           :key="question.id"

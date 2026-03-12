@@ -9,6 +9,7 @@ export interface Question {
   type: 'choice' | 'short_answer'; // 选择题或简答题
   content: string; // 题目内容
   options?: Option[]; // 仅选择题有选项
+  correctAnswer?: string; // 仅选择题有正确答案
   referenceAnswer?: string; // 仅简答题有参考答案
   knowledgePoint?: string; // 相关知识点
 }

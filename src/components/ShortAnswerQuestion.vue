@@ -17,6 +17,16 @@ const answer = ref(props.userAnswer || '');
 watch(() => props.userAnswer, (newVal) => {
   if (newVal !== undefined) {
     answer.value = newVal;
+  } else {
+    // 如果外部答案被清除（例如重新生成试卷），同步清空内部答案
+    answer.value = '';
+  }
+});
+
+// 当props.question.id变化时，也需要重置答案（新题目应该有干净的输入框）
+watch(() => props.question.id, (newId, oldId) => {
+  if (newId !== oldId) {
+    answer.value = props.userAnswer || '';
   }
 });
 
